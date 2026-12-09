@@ -118,6 +118,7 @@ input[type=range]{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--acc
   width:120px;height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;text-align:right;padding:0 10px;outline:none}
 .field input[type=text]{width:190px;text-align:left}
 .field input:focus,.entry .g:focus{border-color:var(--acc)}
+.field select.us{height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;padding:0 6px;font:inherit;color:inherit;outline:none}
 .field .u{font-size:15px;color:var(--mute);width:32px}
 .field .in{display:flex;align-items:center;gap:8px}
 .seg{display:flex;background:var(--track);border-radius:10px;padding:3px}
@@ -278,6 +279,15 @@ function fld(label,id,type,val,unit,extra){
     (type==='number'?'inputmode="decimal" min="0" step="any" ':'')+'value="'+esc(val==null?'':val)+'" '+(extra||'')+'>'+
     (unit!=null?'<span class="u">'+unit+'</span>':'')+'</span></div>';
 }
+var UNITS=['g','ml','顆','個','份','片','匙','杯','碗','包','條','根'];
+function unitSel(id,val){
+  val=val||'g';var us=UNITS.indexOf(val)<0?UNITS.concat([val]):UNITS;
+  return '<select class="us" id="'+id+'" aria-label="單位">'+us.map(function(u){return '<option'+(u===val?' selected':'')+'>'+esc(u)+'</option>'}).join('')+'</select>';
+}
+function fldQ(label,id,val,uid_,unit){
+  return '<div class="field"><span>'+label+'</span><span class="in"><input id="'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+esc(val==null?'':val)+'" style="width:84px">'+unitSel(uid_,unit)+'</span></div>';
+}
+function bulk(u){return !u||u==='g'||u==='ml'}
 function num(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0}
 function blank(id){return $(id).value.trim()===''}
 
@@ -346,8 +356,8 @@ function renderEntries(){
     return '<li class="entry" data-id="'+e.id+'"><div class="r1">'+
       '<span class="nm">'+esc(e.name)+'</span><button class="del" aria-label="刪除">×</button></div>'+
       '<div class="r1b"><input type="time" value="'+esc(e.time)+'" aria-label="時間"><span class="kc">'+n0(x.kcal)+' 大卡</span></div>'+
-      (e.fixed?'':'<div class="r2"><input type="range" min="0" max="1000" step="1" value="'+Math.min(1000,e.grams)+'" aria-label="重量">'+
-        '<input class="g" type="number" inputmode="decimal" min="0" step="any" value="'+n1(e.grams)+'" aria-label="克數"><span>g</span></div>')+
+      (e.fixed?'':'<div class="r2"><input type="range" min="0" max="'+(bulk(e.unit)?1000:10)+'" step="'+(bulk(e.unit)?1:0.5)+'" value="'+Math.min(bulk(e.unit)?1000:10,e.grams)+'" aria-label="數量">'+
+        '<input class="g" type="number" inputmode="decimal" min="0" step="any" value="'+n1(e.grams)+'" aria-label="數量"><span>'+esc(e.unit||'g')+'</span></div>')+
       '<div class="r3">'+macroLine(x)+'</div></li>';
   }).join('');
 }
@@ -358,7 +368,7 @@ $('entries').addEventListener('input',function(e){
   if(e.target.type==='range'){en.grams=+e.target.value;li.querySelector('.g').value=en.grams}
   else if(e.target.classList.contains('g')){
     var v=parseFloat(e.target.value);en.grams=isFinite(v)&&v>0?v:0;
-    li.querySelector('input[type=range]').value=Math.min(1000,en.grams);
+    var rg=li.querySelector('input[type=range]');rg.value=Math.min(+rg.max,en.grams);
   }else return;
   var x=tot(en);
   li.querySelector('.kc').textContent=n0(x.kcal)+' 大卡';
@@ -384,7 +394,7 @@ $('dNext').onclick=function(){cur=addDays(cur,1);renderToday()};
 
 function addEntry(e){day(cur,true).entries.push(e);save();renderToday()}
 function perOf(f){var b=f.baseG||1;return{carb:f.carb/b,protein:f.protein/b,fat:f.fat/b,kcal:f.kcal/b}}
-function foodMeta(f){return '每 '+n1(f.baseG)+' g：碳水化合物 '+n1(f.carb)+' g・蛋白質 '+n1(f.protein)+' g・脂肪 '+n1(f.fat)+' g・'+n0(f.kcal)+' 大卡'}
+function foodMeta(f){return '每 '+n1(f.baseG)+' '+esc(f.unit||'g')+'：碳水化合物 '+n1(f.carb)+' g・蛋白質 '+n1(f.protein)+' g・脂肪 '+n1(f.fat)+' g・'+n0(f.kcal)+' 大卡'}
 
 $('addFood').onclick=function(){
   if(!S.foods.length){
@@ -405,7 +415,7 @@ $('addFood').onclick=function(){
     var b=e.target.closest('.food');if(!b)return;
     var f=S.foods.find(function(x){return x.id===b.dataset.id});if(!f)return;
     closeSheet();
-    addEntry({id:uid(),name:f.name,time:nowHM(),grams:f.baseG,per:perOf(f)});
+    addEntry({id:uid(),name:f.name,time:nowHM(),grams:f.baseG,unit:f.unit||'g',per:perOf(f)});
     toast('已加入「'+f.name+'」');
   };
 };
@@ -413,23 +423,24 @@ $('addFood').onclick=function(){
 $('addTemp').onclick=function(){
   openSheet('<h3>臨時新增</h3><div class="card">'+
     fld('名稱','tN','text','')+fld('時間','tT','time',nowHM())+
-    fld('重量（可不填）','tG','number','','g')+
+    fldQ('數量（可不填）','tG','','tU','g')+
     fld('碳水化合物','tC','number','','g')+fld('蛋白質','tP','number','','g')+fld('脂肪','tF','number','','g')+
     fld('熱量','tK','number','','大卡','placeholder="自動計算"')+'</div>'+
-    '<p class="hint">填這次實際吃下的總量。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。有填重量的話，加入後可以用滑條調整。</p>'+
-    '<label class="check"><input type="checkbox" id="tS">同時存入食物清單（需填重量）</label>'+
+    '<p class="hint">填這次實際吃下的總量。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。有填數量的話，加入後可以用滑條調整。</p>'+
+    '<label class="check"><input type="checkbox" id="tS">同時存入食物清單（需填數量）</label>'+
     '<div class="actions"><button class="btn ghost" id="tX">取消</button><button class="btn" id="tOK">加入</button></div>');
   $('tX').onclick=closeSheet;
   $('tOK').onclick=function(){
     var name=$('tN').value.trim();if(!name){toast('請填名稱');return}
     var c=num('tC'),p=num('tP'),f=num('tF'),g=num('tG');
     var k=blank('tK')?c*4+p*4+f*9:num('tK');
-    if($('tS').checked&&!g){toast('存入食物清單需要填重量');return}
+    if($('tS').checked&&!g){toast('存入食物清單需要填數量');return}
     var time=$('tT').value||nowHM();
     var e={id:uid(),name:name,time:time};
-    if(g){e.grams=g;e.per={carb:c/g,protein:p/g,fat:f/g,kcal:k/g}}
+    var u=$('tU').value;
+    if(g){e.grams=g;e.unit=u;e.per={carb:c/g,protein:p/g,fat:f/g,kcal:k/g}}
     else e.fixed={carb:c,protein:p,fat:f,kcal:k};
-    if($('tS').checked){S.foods.push({id:uid(),name:name,baseG:g,carb:c,protein:p,fat:f,kcal:k});renderFoods()}
+    if($('tS').checked){S.foods.push({id:uid(),name:name,baseG:g,unit:u,carb:c,protein:p,fat:f,kcal:k});renderFoods()}
     closeSheet();addEntry(e);
   };
 };
@@ -510,7 +521,7 @@ function download(name,obj){
 $('fExp').onclick=function(){
   if(!S.foods.length){toast('食物清單還是空的');return}
   download('food-list-'+todayKey()+'.json',{type:'ez-diet-foods',version:1,foods:S.foods.map(function(f){
-    return{name:f.name,baseG:f.baseG,carb:f.carb,protein:f.protein,fat:f.fat,kcal:f.kcal}})});
+    return{name:f.name,baseG:f.baseG,unit:f.unit||'g',carb:f.carb,protein:f.protein,fat:f.fat,kcal:f.kcal}})});
 };
 $('fImp').onclick=function(){$('file2').value='';$('file2').click()};
 $('file2').addEventListener('change',function(){
@@ -530,7 +541,7 @@ $('file2').addEventListener('change',function(){
       var k=name.toLowerCase();
       if(have[k]){skip++;return}
       have[k]=1;add++;
-      S.foods.push({id:uid(),name:name,baseG:g,carb:nn(f.carb),protein:nn(f.protein),fat:nn(f.fat),kcal:nn(f.kcal)});
+      S.foods.push({id:uid(),name:name,baseG:g,unit:(typeof f.unit==='string'&&f.unit.trim()?f.unit.trim().slice(0,4):'g'),carb:nn(f.carb),protein:nn(f.protein),fat:nn(f.fat),kcal:nn(f.kcal)});
     });
     if(!add&&!skip){toast('檔案裡沒有可匯入的食物');return}
     saveNow();renderFoods();
@@ -541,10 +552,10 @@ $('file2').addEventListener('change',function(){
 function foodForm(f){
   var ed=!!f;f=f||{name:'',baseG:100,carb:'',protein:'',fat:'',kcal:''};
   openSheet('<h3>'+(ed?'編輯食物':'新增食物')+'</h3><div class="card">'+
-    fld('名稱','fN','text',f.name)+fld('基準重量','fG','number',f.baseG,'g')+
+    fld('名稱','fN','text',f.name)+fldQ('基準數量','fG',f.baseG,'fU',f.unit)+
     fld('碳水化合物','fC','number',f.carb,'g')+fld('蛋白質','fP','number',f.protein,'g')+fld('脂肪','fF','number',f.fat,'g')+
     fld('熱量','fK','number',f.kcal,'大卡','placeholder="自動計算"')+'</div>'+
-    '<p class="hint">填「基準重量」所含的營養素，例如地瓜 150 g 含碳水化合物 40 g。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。'+
+    '<p class="hint">填「基準數量」所含的營養素，例如地瓜 150 g，或水煮蛋 1 顆。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。'+
     (ed?'修改後只影響之後加入的紀錄，過去的紀錄不會變動。':'')+'</p>'+
     '<div class="actions">'+(ed?'<button class="btn danger" id="fD">刪除</button>':'')+
     '<button class="btn ghost" id="fX">取消</button><button class="btn" id="fOK">儲存</button></div>');
@@ -556,9 +567,9 @@ function foodForm(f){
   $('fOK').onclick=function(){
     var name=$('fN').value.trim(),g=num('fG');
     if(!name){toast('請填名稱');return}
-    if(!g){toast('請填基準重量');return}
+    if(!g){toast('請填基準數量');return}
     var c=num('fC'),p=num('fP'),fa=num('fF'),k=blank('fK')?c*4+p*4+fa*9:num('fK');
-    var v={name:name,baseG:g,carb:c,protein:p,fat:fa,kcal:Math.round(k*10)/10};
+    var v={name:name,baseG:g,unit:$('fU').value,carb:c,protein:p,fat:fa,kcal:Math.round(k*10)/10};
     if(ed)Object.assign(f,v);else{v.id=uid();S.foods.push(v)}
     save();closeSheet();renderFoods();toast('已儲存');
   };

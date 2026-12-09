@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="飲控紀錄">
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151613" media="(prefers-color-scheme: dark)">
+<title>飲控紀錄</title>
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--ink:#22231f;--mute:#85867e;--line:#e9e7e0;
+  --acc:#4f7a5b;--acc-soft:#e6efe8;--warn:#c4553b;--track:#eceae3;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#151613;--card:#1e201c;--ink:#ecebe5;--mute:#8d8f86;--line:#2c2e29;
+    --acc:#8fbf9c;--acc-soft:#26332a;--warn:#e58a72;--track:#2a2c27;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;
+  -webkit-text-size-adjust:100%;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+main{max-width:520px;margin:0 auto;padding:16px 16px calc(88px + env(safe-area-inset-bottom))}
+.page{display:none}
+.page.on{display:block}
+
+/* 頁首 */
+.head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 16px}
+.head h1{font-size:18px;font-weight:600;margin:0;text-align:center;flex:1}
+.head h1 small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.nav-btn{width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--mute)}
+.nav-btn:active{background:var(--track)}
+.chip{font-size:13px;color:var(--acc);padding:6px 12px;border-radius:99px;background:var(--acc-soft)}
+.title{font-size:18px;font-weight:600;margin:4px 0 16px;height:44px;display:flex;align-items:center}
+
+/* 卡片 */
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:12px}
+.big{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.big small{font-size:14px;font-weight:400;color:var(--mute);margin-left:6px;letter-spacing:0}
+.sub{font-size:13px;color:var(--mute);margin:4px 0 12px}
+.sub.over{color:var(--warn)}
+.bar{height:6px;border-radius:99px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--acc);transition:width .2s}
+.bar.over i{background:var(--warn)}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.macros label{font-size:12px;color:var(--mute);display:block}
+.macros b{font-size:18px;font-weight:600}
+.macros small{font-size:12px;color:var(--mute)}
+.macros .bar{margin-top:6px;height:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lbl{font-size:13px;color:var(--mute)}
+.water-btns{display:flex;gap:8px;margin-top:14px}
+.pill{flex:1;height:40px;border-radius:99px;background:var(--track);font-size:14px}
+.pill:active{opacity:.6}
+
+/* 紀錄 */
+.list{list-style:none;margin:0;padding:0}
+.entry{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:8px}
+.entry .r1{display:flex;align-items:center;gap:10px}
+.entry input[type=time]{border:0;background:var(--track);border-radius:8px;padding:4px 6px;font-size:13px;color:var(--mute);min-width:0}
+.entry .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.entry .kc{font-size:14px;white-space:nowrap}
+.entry .del{width:32px;height:32px;margin-right:-8px;color:var(--mute);font-size:18px;border-radius:50%}
+.entry .r2{display:flex;align-items:center;gap:10px;margin-top:10px}
+.entry .r2 span{font-size:13px;color:var(--mute)}
+.entry .g{width:72px;height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;text-align:right;padding:0 8px}
+.entry .r3{font-size:12px;color:var(--mute);margin-top:8px}
+input[type=range]{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--acc)}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:32px 0}
+.actions{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;height:48px;border-radius:14px;background:var(--acc);color:#fff;font-weight:500}
+@media (prefers-color-scheme: dark){.btn{color:#12140f}}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.danger{background:transparent;color:var(--warn);flex:0 0 auto;padding:0 16px}
+.btn:active{opacity:.7}
+.link{display:block;margin:16px auto 0;font-size:13px;color:var(--mute);padding:8px 12px}
+
+/* 本週 */
+.notice{font-size:13px;color:var(--warn);background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.chart{position:relative;display:flex;gap:6px;height:190px;align-items:flex-end;padding-top:20px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
+.col .v{font-size:11px;color:var(--mute);white-space:nowrap}
+.col .b{width:100%;max-width:28px;border-radius:8px 8px 3px 3px;background:var(--acc);min-height:3px}
+.col.over .b{background:var(--warn)}
+.col.none .b{background:var(--track)}
+.col.miss .b{background:transparent;border:1.5px dashed var(--warn);height:18px}
+.col .d{font-size:12px;color:var(--mute)}
+.col.today .d{color:var(--ink);font-weight:600}
+.goal-line{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mute);opacity:.5;pointer-events:none}
+.goal-line span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--mute)}
+.bars-wrap{position:relative;flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+
+/* 食物清單 */
+.search{width:100%;height:44px;border:0;border-radius:14px;background:var(--card);padding:0 16px;margin-bottom:12px;outline:none}
+.food{display:block;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:8px}
+.food:active{opacity:.7}
+.food b{font-weight:500;display:block}
+.food small{font-size:12px;color:var(--mute)}
+
+/* 設定 */
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field input[type=number],.field input[type=text],.field input[type=time]{
+  width:120px;height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;text-align:right;padding:0 10px;outline:none}
+.field input[type=text]{width:190px;text-align:left}
+.field input:focus,.entry .g:focus{border-color:var(--acc)}
+.field .u{font-size:13px;color:var(--mute);width:32px}
+.field .in{display:flex;align-items:center;gap:8px}
+.seg{display:flex;background:var(--track);border-radius:10px;padding:3px}
+.seg button{padding:7px 14px;border-radius:8px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink)}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:20px 4px 8px}
+.hint{font-size:12px;color:var(--mute);margin:8px 4px 0}
+.check{display:flex;align-items:center;gap:10px;padding:14px 0 4px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+
+/* 底部分頁 */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs div{display:flex;width:100%;max-width:520px}
+.tabs button{flex:1;height:56px;font-size:14px;color:var(--mute)}
+.tabs button.on{color:var(--acc);font-weight:600}
+
+/* 底部面板 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.mask.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 14px;font-size:17px;font-weight:600}
+.sheet .card{padding:6px 16px}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);font-size:14px;padding:10px 16px;border-radius:99px;display:none;gap:12px;z-index:20;white-space:nowrap}
+.toast.on{display:flex}
+.toast button{color:inherit;font-weight:600;text-decoration:underline}
+</style>
+</head>
+<body>
+<main>
+  <section class="page on" id="p-today">
+    <div class="head">
+      <button class="nav-btn" id="dPrev" aria-label="前一天">‹</button>
+      <h1 id="dTitle"></h1>
+      <button class="nav-btn" id="dNext" aria-label="後一天">›</button>
+    </div>
+    <div id="summary"></div>
+    <ul class="list" id="entries"></ul>
+    <div class="actions">
+      <button class="btn" id="addFood">從食物清單加入</button>
+      <button class="btn ghost" id="addTemp">臨時新增</button>
+    </div>
+    <button class="link" id="copyPrev">複製前一天的紀錄</button>
+  </section>
+
+  <section class="page" id="p-week">
+    <div class="head">
+      <button class="nav-btn" id="wPrev" aria-label="上一週">‹</button>
+      <h1 id="wTitle"></h1>
+      <button class="nav-btn" id="wNext" aria-label="下一週">›</button>
+    </div>
+    <div id="week"></div>
+  </section>
+
+  <section class="page" id="p-foods">
+    <div class="title">食物清單</div>
+    <input class="search" id="fSearch" type="search" placeholder="搜尋食物">
+    <div id="foods"></div>
+    <div class="actions"><button class="btn" id="newFood">新增食物</button></div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn ghost" id="fExp">匯出食物清單</button>
+      <button class="btn ghost" id="fImp">匯入食物清單</button>
+    </div>
+    <p class="hint">匯出的檔案只包含食物清單，不含每日紀錄，可以傳給其他使用者匯入。匯入時會加到現有清單裡，同名的食物會略過。</p>
+  </section>
+
+  <section class="page" id="p-set">
+    <div class="title">設定</div>
+    <div id="settings"></div>
+  </section>
+</main>
+
+<nav class="tabs"><div>
+  <button data-tab="today" class="on">今日</button>
+  <button data-tab="week">本週</button>
+  <button data-tab="foods">食物清單</button>
+  <button data-tab="set">設定</button>
+</div></nav>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<input type="file" id="file2" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+'use strict';
+var KEY='dietlog.v1';
+var WD=['日','一','二','三','四','五','六'];
+var DEF={foods:[],goals:{kcal:2000,carb:250,protein:120,fat:60,water:2000},weekStart:1,days:{}};
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- 資料 ---------- */
+function normalize(r){
+  var s=JSON.parse(JSON.stringify(DEF));
+  if(r&&typeof r==='object'){
+    if(Array.isArray(r.foods))s.foods=r.foods;
+    if(r.goals&&typeof r.goals==='object')for(var k in s.goals)if(isFinite(r.goals[k]))s.goals[k]=+r.goals[k];
+    if(r.weekStart===0||r.weekStart===1)s.weekStart=r.weekStart;
+    if(r.days&&typeof r.days==='object'&&!Array.isArray(r.days))s.days=r.days;
+  }
+  return s;
+}
+function load(){try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalize(null)}}
+var S=load(),saveT;
+function saveNow(){clearTimeout(saveT);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('儲存失敗，請先匯出備份')}}
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,200)}
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',function(){if(document.hidden)saveNow()});
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function pad(n){return (n<10?'0':'')+n}
+function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parse(k){var a=k.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function addDays(k,n){var d=parse(k);d.setDate(d.getDate()+n);return key(d)}
+function todayKey(){return key(new Date())}
+function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function n0(x){return Math.round(x).toLocaleString('en-US')}
+function n1(x){return String(Math.round(x*10)/10)}
+function day(k,create){
+  var d=S.days[k];
+  if(!d&&create){d=S.days[k]={entries:[],water:0}}
+  return d||{entries:[],water:0};
+}
+function tot(e){
+  if(e.fixed)return e.fixed;
+  var g=e.grams||0;
+  return{carb:e.per.carb*g,protein:e.per.protein*g,fat:e.per.fat*g,kcal:e.per.kcal*g};
+}
+function dayTot(k){
+  var t={carb:0,protein:0,fat:0,kcal:0};
+  day(k).entries.forEach(function(e){var x=tot(e);t.carb+=x.carb;t.protein+=x.protein;t.fat+=x.fat;t.kcal+=x.kcal});
+  return t;
+}
+
+/* ---------- 提示訊息 ---------- */
+var toastT;
+function toast(msg,label,fn){
+  var t=$('toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(label?'<button>'+esc(label)+'</button>':'');
+  if(label)t.querySelector('button').onclick=function(){t.classList.remove('on');fn()};
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},label?5000:2200);
+}
+
+/* ---------- 底部面板 ---------- */
+function openSheet(html){$('sheet').innerHTML=html;$('mask').classList.add('on');$('sheet').scrollTop=0}
+function closeSheet(){$('mask').classList.remove('on');$('sheet').innerHTML=''}
+$('mask').addEventListener('click',function(e){if(e.target===this)closeSheet()});
+function fld(label,id,type,val,unit,extra){
+  return '<div class="field"><span>'+label+'</span><span class="in"><input id="'+id+'" type="'+type+'" '+
+    (type==='number'?'inputmode="decimal" min="0" step="any" ':'')+'value="'+esc(val==null?'':val)+'" '+(extra||'')+'>'+
+    (unit!=null?'<span class="u">'+unit+'</span>':'')+'</span></div>';
+}
+function num(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0}
+function blank(id){return $(id).value.trim()===''}
+
+/* ---------- 今日 ---------- */
+var cur=todayKey();
+function renderTitle(){
+  var d=parse(cur),t=todayKey();
+  var tag=cur===t?'今天':cur===addDays(t,-1)?'昨天':cur===addDays(t,1)?'明天':'';
+  $('dTitle').innerHTML=(d.getMonth()+1)+' 月 '+d.getDate()+' 日　週'+WD[d.getDay()]+
+    '<small>'+(tag||'<span id="goToday" style="color:var(--acc);cursor:pointer">回到今天</span>')+'</small>';
+  var g=$('goToday');if(g)g.onclick=function(){cur=todayKey();renderToday()};
+}
+function pct(a,b){return b>0?Math.min(100,a/b*100):0}
+function renderSummary(){
+  var t=dayTot(cur),g=S.goals,w=day(cur).water||0;
+  var left=g.kcal-t.kcal,over=left<0;
+  function m(label,v,goal){
+    return '<div><label>'+label+'</label><b>'+n1(v)+'</b><small> / '+n0(goal)+' g</small>'+
+      '<div class="bar'+(v>goal&&goal>0?' over':'')+'"><i style="width:'+pct(v,goal)+'%"></i></div></div>';
+  }
+  $('summary').innerHTML=
+    '<div class="card"><div class="big">'+n0(t.kcal)+'<small>/ '+n0(g.kcal)+' 大卡</small></div>'+
+    '<div class="sub'+(over?' over':'')+'">'+(over?'已超過 '+n0(-left):'還剩 '+n0(left))+' 大卡</div>'+
+    '<div class="bar'+(over?' over':'')+'"><i style="width:'+pct(t.kcal,g.kcal)+'%"></i></div>'+
+    '<div class="macros">'+m('碳水化合物',t.carb,g.carb)+m('蛋白質',t.protein,g.protein)+m('脂肪',t.fat,g.fat)+'</div></div>'+
+    '<div class="card"><div class="row"><span class="lbl">飲水量</span><span><b>'+n0(w)+'</b> <span class="lbl">/ '+n0(g.water)+' ml</span></span></div>'+
+    '<div class="bar" style="margin-top:10px"><i style="width:'+pct(w,g.water)+'%"></i></div>'+
+    '<div class="water-btns"><button class="pill" data-w="-250">−250</button><button class="pill" data-w="250">+250 ml</button><button class="pill" data-w="500">+500 ml</button></div></div>';
+}
+$('summary').addEventListener('click',function(e){
+  var b=e.target.closest('[data-w]');if(!b)return;
+  var d=day(cur,true);d.water=Math.max(0,(d.water||0)+(+b.dataset.w));save();renderSummary();
+});
+function macroLine(x){return '碳水化合物 '+n1(x.carb)+' g　蛋白質 '+n1(x.protein)+' g　脂肪 '+n1(x.fat)+' g'}
+function renderEntries(){
+  var es=day(cur).entries.slice().sort(function(a,b){return a.time<b.time?-1:a.time>b.time?1:0});
+  if(!es.length){$('entries').innerHTML='<li class="empty">這一天還沒有紀錄</li>';return}
+  $('entries').innerHTML=es.map(function(e){
+    var x=tot(e);
+    return '<li class="entry" data-id="'+e.id+'"><div class="r1">'+
+      '<input type="time" value="'+esc(e.time)+'" aria-label="時間">'+
+      '<span class="nm">'+esc(e.name)+'</span><span class="kc">'+n0(x.kcal)+' 大卡</span>'+
+      '<button class="del" aria-label="刪除">×</button></div>'+
+      (e.fixed?'':'<div class="r2"><input type="range" min="0" max="1000" step="1" value="'+Math.min(1000,e.grams)+'" aria-label="重量">'+
+        '<input class="g" type="number" inputmode="decimal" min="0" step="any" value="'+n1(e.grams)+'" aria-label="克數"><span>g</span></div>')+
+      '<div class="r3">'+macroLine(x)+'</div></li>';
+  }).join('');
+}
+function findEntry(id){var es=day(cur).entries;for(var i=0;i<es.length;i++)if(es[i].id===id)return es[i]}
+$('entries').addEventListener('input',function(e){
+  var li=e.target.closest('.entry');if(!li)return;
+  var en=findEntry(li.dataset.id);if(!en||en.fixed)return;
+  if(e.target.type==='range'){en.grams=+e.target.value;li.querySelector('.g').value=en.grams}
+  else if(e.target.classList.contains('g')){
+    var v=parseFloat(e.target.value);en.grams=isFinite(v)&&v>0?v:0;
+    li.querySelector('input[type=range]').value=Math.min(1000,en.grams);
+  }else return;
+  var x=tot(en);
+  li.querySelector('.kc').textContent=n0(x.kcal)+' 大卡';
+  li.querySelector('.r3').textContent=macroLine(x);
+  renderSummary();save();
+});
+$('entries').addEventListener('change',function(e){
+  if(e.target.type!=='time')return;
+  var en=findEntry(e.target.closest('.entry').dataset.id);if(!en)return;
+  if(e.target.value){en.time=e.target.value;save()}
+  renderEntries();
+});
+$('entries').addEventListener('click',function(e){
+  if(!e.target.classList.contains('del'))return;
+  var id=e.target.closest('.entry').dataset.id,d=day(cur),k=cur;
+  var i=d.entries.findIndex(function(x){return x.id===id});if(i<0)return;
+  var gone=d.entries.splice(i,1)[0];save();renderToday();
+  toast('已刪除「'+gone.name+'」','復原',function(){day(k,true).entries.push(gone);save();renderToday()});
+});
+function renderToday(){renderTitle();renderSummary();renderEntries()}
+$('dPrev').onclick=function(){cur=addDays(cur,-1);renderToday()};
+$('dNext').onclick=function(){cur=addDays(cur,1);renderToday()};
+
+function addEntry(e){day(cur,true).entries.push(e);save();renderToday()}
+function perOf(f){var b=f.baseG||1;return{carb:f.carb/b,protein:f.protein/b,fat:f.fat/b,kcal:f.kcal/b}}
+function foodMeta(f){return '每 '+n1(f.baseG)+' g：碳水化合物 '+n1(f.carb)+' g・蛋白質 '+n1(f.protein)+' g・脂肪 '+n1(f.fat)+' g・'+n0(f.kcal)+' 大卡'}
+
+$('addFood').onclick=function(){
+  if(!S.foods.length){
+    openSheet('<h3>從食物清單加入</h3><div class="empty">食物清單還是空的</div>'+
+      '<div class="actions"><button class="btn" id="goNew">新增食物</button></div>');
+    $('goNew').onclick=function(){closeSheet();foodForm()};return;
+  }
+  openSheet('<h3>從食物清單加入</h3><input class="search" id="pq" type="search" placeholder="搜尋食物"><div id="pl"></div>');
+  function draw(){
+    var q=$('pq').value.trim().toLowerCase();
+    var fs=S.foods.filter(function(f){return f.name.toLowerCase().indexOf(q)>=0});
+    $('pl').innerHTML=fs.length?fs.map(function(f){
+      return '<button class="food" data-id="'+f.id+'"><b>'+esc(f.name)+'</b><small>'+foodMeta(f)+'</small></button>'}).join('')
+      :'<div class="empty">找不到符合的食物</div>';
+  }
+  draw();$('pq').oninput=draw;
+  $('pl').onclick=function(e){
+    var b=e.target.closest('.food');if(!b)return;
+    var f=S.foods.find(function(x){return x.id===b.dataset.id});if(!f)return;
+    closeSheet();
+    addEntry({id:uid(),name:f.name,time:nowHM(),grams:f.baseG,per:perOf(f)});
+    toast('已加入「'+f.name+'」');
+  };
+};
+
+$('addTemp').onclick=function(){
+  openSheet('<h3>臨時新增</h3><div class="card">'+
+    fld('名稱','tN','text','')+fld('時間','tT','time',nowHM())+
+    fld('重量（可不填）','tG','number','','g')+
+    fld('碳水化合物','tC','number','','g')+fld('蛋白質','tP','number','','g')+fld('脂肪','tF','number','','g')+
+    fld('熱量','tK','number','','大卡','placeholder="自動計算"')+'</div>'+
+    '<p class="hint">填這次實際吃下的總量。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。有填重量的話，加入後可以用滑條調整。</p>'+
+    '<label class="check"><input type="checkbox" id="tS">同時存入食物清單（需填重量）</label>'+
+    '<div class="actions"><button class="btn ghost" id="tX">取消</button><button class="btn" id="tOK">加入</button></div>');
+  $('tX').onclick=closeSheet;
+  $('tOK').onclick=function(){
+    var name=$('tN').value.trim();if(!name){toast('請填名稱');return}
+    var c=num('tC'),p=num('tP'),f=num('tF'),g=num('tG');
+    var k=blank('tK')?c*4+p*4+f*9:num('tK');
+    if($('tS').checked&&!g){toast('存入食物清單需要填重量');return}
+    var time=$('tT').value||nowHM();
+    var e={id:uid(),name:name,time:time};
+    if(g){e.grams=g;e.per={carb:c/g,protein:p/g,fat:f/g,kcal:k/g}}
+    else e.fixed={carb:c,protein:p,fat:f,kcal:k};
+    if($('tS').checked){S.foods.push({id:uid(),name:name,baseG:g,carb:c,protein:p,fat:f,kcal:k});renderFoods()}
+    closeSheet();addEntry(e);
+  };
+};
+
+$('copyPrev').onclick=function(){
+  var prev=day(addDays(cur,-1)).entries;
+  if(!prev.length){toast('前一天沒有紀錄');return}
+  var d=day(cur,true);
+  prev.forEach(function(e){var c=JSON.parse(JSON.stringify(e));c.id=uid();d.entries.push(c)});
+  save();renderToday();toast('已複製 '+prev.length+' 筆紀錄');
+};
+
+/* ---------- 本週 ---------- */
+var wk=todayKey();
+function weekStartOf(k){var d=parse(k);return addDays(k,-((d.getDay()-S.weekStart+7)%7))}
+function renderWeek(){
+  var s=weekStartOf(wk),t=todayKey(),g=S.goals.kcal,rows=[],sum=0,cnt=0,miss=[],max=g;
+  for(var i=0;i<7;i++){
+    var k=addDays(s,i),has=day(k).entries.length>0,kc=has?dayTot(k).kcal:0;
+    if(has){sum+=kc;cnt++;if(kc>max)max=kc}
+    else if(k<t)miss.push(k);
+    rows.push({k:k,has:has,kc:kc});
+  }
+  var a=parse(s),b=parse(addDays(s,6));
+  $('wTitle').innerHTML=(a.getMonth()+1)+'/'+a.getDate()+' – '+(b.getMonth()+1)+'/'+b.getDate()+
+    '<small>'+(weekStartOf(t)===s?'本週':'<span id="goWeek" style="color:var(--acc);cursor:pointer">回到本週</span>')+'</small>';
+  var gw=$('goWeek');if(gw)gw.onclick=function(){wk=todayKey();renderWeek()};
+  var avg=cnt?sum/cnt:0,diff=avg-g,scale=(max||1)*1.08,H=130;
+  var html='<div class="card"><div class="lbl">週平均熱量</div>';
+  if(cnt){
+    html+='<div class="big">'+n0(avg)+'<small>大卡 / 天</small></div>'+
+      '<div class="sub'+(diff>0?' over':'')+'">以 '+cnt+' 天計算・'+(diff>0?'高於目標 '+n0(diff):diff<0?'低於目標 '+n0(-diff):'剛好達到目標')+(diff?' 大卡':'')+'</div>';
+  }else html+='<div class="big">—</div><div class="sub">這一週還沒有紀錄</div>';
+  html+='</div>';
+  if(miss.length){
+    html+='<div class="notice">提醒：'+miss.map(function(k){return '週'+WD[parse(k).getDay()]}).join('、')+
+      ' 沒有紀錄，未列入平均'+(cnt?'（改以 '+cnt+' 天計算）':'')+'。</div>';
+  }
+  html+='<div class="card"><div class="chart">';
+  if(g>0)html+='<div class="goal-line" style="bottom:'+(26+g/scale*H)+'px"><span>目標 '+n0(g)+'</span></div>';
+  rows.forEach(function(r){
+    var d=parse(r.k),cls='col'+(r.k===t?' today':'');
+    var missed=!r.has&&r.k<t;
+    cls+=r.has?(r.kc>g&&g>0?' over':''):(missed?' miss':' none');
+    html+='<div class="'+cls+'" data-k="'+r.k+'"><span class="v">'+(r.has?n0(r.kc):missed?'未記錄':'')+'</span>'+
+      '<div class="b" style="'+(r.has?'height:'+Math.max(3,r.kc/scale*H)+'px':'')+'"></div>'+
+      '<span class="d">'+WD[d.getDay()]+'</span></div>';
+  });
+  html+='</div></div><p class="hint">點任一天可以前往該日補記。</p>';
+  $('week').innerHTML=html;
+}
+$('week').addEventListener('click',function(e){
+  var c=e.target.closest('.col');if(!c)return;cur=c.dataset.k;show('today');
+});
+$('wPrev').onclick=function(){wk=addDays(wk,-7);renderWeek()};
+$('wNext').onclick=function(){wk=addDays(wk,7);renderWeek()};
+
+/* ---------- 食物清單 ---------- */
+function renderFoods(){
+  var q=$('fSearch').value.trim().toLowerCase();
+  var fs=S.foods.filter(function(f){return f.name.toLowerCase().indexOf(q)>=0});
+  $('foods').innerHTML=fs.length?fs.map(function(f){
+    return '<button class="food" data-id="'+f.id+'"><b>'+esc(f.name)+'</b><small>'+foodMeta(f)+'</small></button>'}).join('')
+    :'<div class="empty">'+(S.foods.length?'找不到符合的食物':'還沒有食物，先新增一個吧')+'</div>';
+}
+$('fSearch').oninput=renderFoods;
+$('foods').addEventListener('click',function(e){
+  var b=e.target.closest('.food');if(!b)return;
+  foodForm(S.foods.find(function(x){return x.id===b.dataset.id}));
+});
+$('newFood').onclick=function(){foodForm()};
+function download(name,obj){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+}
+$('fExp').onclick=function(){
+  if(!S.foods.length){toast('食物清單還是空的');return}
+  download('food-list-'+todayKey()+'.json',{type:'ez-diet-foods',version:1,foods:S.foods.map(function(f){
+    return{name:f.name,baseG:f.baseG,carb:f.carb,protein:f.protein,fat:f.fat,kcal:f.kcal}})});
+};
+$('fImp').onclick=function(){$('file2').value='';$('file2').click()};
+$('file2').addEventListener('change',function(){
+  var file=this.files[0];if(!file)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var list;
+    try{list=JSON.parse(r.result).foods;if(!Array.isArray(list))throw 0}
+    catch(e){toast('這不是有效的食物清單檔');return}
+    var have={},add=0,skip=0;
+    function nn(v){v=+v;return isFinite(v)&&v>0?v:0}
+    S.foods.forEach(function(f){have[f.name.trim().toLowerCase()]=1});
+    list.forEach(function(f){
+      if(!f||typeof f.name!=='string')return;
+      var name=f.name.trim().slice(0,60),g=nn(f.baseG);
+      if(!name||!g)return;
+      var k=name.toLowerCase();
+      if(have[k]){skip++;return}
+      have[k]=1;add++;
+      S.foods.push({id:uid(),name:name,baseG:g,carb:nn(f.carb),protein:nn(f.protein),fat:nn(f.fat),kcal:nn(f.kcal)});
+    });
+    if(!add&&!skip){toast('檔案裡沒有可匯入的食物');return}
+    saveNow();renderFoods();
+    toast('已匯入 '+add+' 項'+(skip?'，略過同名 '+skip+' 項':''));
+  };
+  r.readAsText(file);
+});
+function foodForm(f){
+  var ed=!!f;f=f||{name:'',baseG:100,carb:'',protein:'',fat:'',kcal:''};
+  openSheet('<h3>'+(ed?'編輯食物':'新增食物')+'</h3><div class="card">'+
+    fld('名稱','fN','text',f.name)+fld('基準重量','fG','number',f.baseG,'g')+
+    fld('碳水化合物','fC','number',f.carb,'g')+fld('蛋白質','fP','number',f.protein,'g')+fld('脂肪','fF','number',f.fat,'g')+
+    fld('熱量','fK','number',f.kcal,'大卡','placeholder="自動計算"')+'</div>'+
+    '<p class="hint">填「基準重量」所含的營養素，例如地瓜 150 g 含碳水化合物 40 g。熱量留空時，以碳水化合物 4、蛋白質 4、脂肪 9 大卡自動計算。'+
+    (ed?'修改後只影響之後加入的紀錄，過去的紀錄不會變動。':'')+'</p>'+
+    '<div class="actions">'+(ed?'<button class="btn danger" id="fD">刪除</button>':'')+
+    '<button class="btn ghost" id="fX">取消</button><button class="btn" id="fOK">儲存</button></div>');
+  $('fX').onclick=closeSheet;
+  if(ed)$('fD').onclick=function(){
+    var i=S.foods.indexOf(f);if(i<0)return;S.foods.splice(i,1);save();closeSheet();renderFoods();
+    toast('已刪除「'+f.name+'」','復原',function(){S.foods.splice(i,0,f);save();renderFoods()});
+  };
+  $('fOK').onclick=function(){
+    var name=$('fN').value.trim(),g=num('fG');
+    if(!name){toast('請填名稱');return}
+    if(!g){toast('請填基準重量');return}
+    var c=num('fC'),p=num('fP'),fa=num('fF'),k=blank('fK')?c*4+p*4+fa*9:num('fK');
+    var v={name:name,baseG:g,carb:c,protein:p,fat:fa,kcal:Math.round(k*10)/10};
+    if(ed)Object.assign(f,v);else{v.id=uid();S.foods.push(v)}
+    save();closeSheet();renderFoods();toast('已儲存');
+  };
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings(){
+  var g=S.goals;
+  $('settings').innerHTML='<h2>每日目標</h2><div class="card" style="padding:6px 20px">'+
+    fld('熱量','gK','number',g.kcal,'大卡','data-g="kcal"')+fld('碳水化合物','gC','number',g.carb,'g','data-g="carb"')+
+    fld('蛋白質','gP','number',g.protein,'g','data-g="protein"')+fld('脂肪','gF','number',g.fat,'g','data-g="fat"')+
+    fld('飲水量','gW','number',g.water,'ml','data-g="water"')+'</div>'+
+    '<h2>每週起始日</h2><div class="card" style="padding:12px 20px"><div class="row"><span>一週從哪天開始</span>'+
+    '<div class="seg"><button data-ws="1" class="'+(S.weekStart===1?'on':'')+'">週一</button><button data-ws="0" class="'+(S.weekStart===0?'on':'')+'">週日</button></div></div></div>'+
+    '<h2>資料備份</h2><div class="actions" style="margin-top:0"><button class="btn ghost" id="exp">匯出備份</button><button class="btn ghost" id="imp">匯入備份</button></div>'+
+    '<p class="hint">資料只存在這支裝置的這個瀏覽器裡。清除瀏覽資料或更換手機前，請先匯出備份；建議把本頁「加入主畫面」使用。</p>';
+  $('exp').onclick=function(){
+    saveNow();download('diet-log-'+todayKey()+'.json',S);
+  };
+  $('imp').onclick=function(){$('file').value='';$('file').click()};
+}
+$('settings').addEventListener('input',function(e){
+  var k=e.target.dataset.g;if(!k)return;
+  var v=parseFloat(e.target.value);S.goals[k]=isFinite(v)&&v>0?v:0;save();
+});
+$('settings').addEventListener('click',function(e){
+  var b=e.target.closest('[data-ws]');if(!b)return;
+  S.weekStart=+b.dataset.ws;save();renderSettings();
+});
+$('file').addEventListener('change',function(){
+  var f=this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      if(!d||!Array.isArray(d.foods)||typeof d.days!=='object')throw 0;
+      if(!confirm('匯入後會取代目前這支裝置上的所有資料，確定要匯入嗎？'))return;
+      S=normalize(d);saveNow();show('today');toast('已匯入備份');
+    }catch(e){toast('這不是有效的備份檔')}
+  };
+  r.readAsText(f);
+});
+
+/* ---------- 分頁 ---------- */
+function show(tab){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('on',p.id==='p-'+tab)});
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===tab)});
+  if(tab==='today')renderToday();
+  else if(tab==='week'){wk=cur;renderWeek()}
+  else if(tab==='foods')renderFoods();
+  else renderSettings();
+  window.scrollTo(0,0);
+}
+document.querySelector('.tabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(b)show(b.dataset.tab);
+});
+show('today');
+})();
+</script>
+</body>
+</html>

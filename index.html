@@ -57,6 +57,15 @@ main{max-width:520px;margin:0 auto;padding:16px 16px calc(88px + env(safe-area-i
 .pill{flex:1;height:40px;border-radius:99px;background:var(--track);font-size:16px}
 .pill:active{opacity:.6}
 
+/* 比例圓餅圖 */
+.pie{display:flex;align-items:center;gap:20px;margin-top:14px}
+.pie svg{width:112px;height:112px;flex:none}
+.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}
+.pie li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:16px}
+.pie li i{width:12px;height:12px;border-radius:4px;flex:none}
+.pie li span{flex:1;min-width:0}
+.pie li b{font-weight:600}
+
 /* 紀錄 */
 .list{list-style:none;margin:0;padding:0}
 .entry{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:8px}
@@ -290,7 +299,7 @@ function renderSummary(){
     '<div class="card"><div class="big">'+n0(t.kcal)+'<small>/ '+n0(g.kcal)+' 大卡</small></div>'+
     '<div class="sub'+(over?' over':'')+'">'+(over?'已超過 '+n0(-left):'還剩 '+n0(left))+' 大卡</div>'+
     '<div class="bar'+(over?' over':'')+'"><i style="width:'+pct(t.kcal,g.kcal)+'%"></i></div>'+
-    '<div class="macros">'+m('碳水化合物',t.carb,g.carb)+m('蛋白質',t.protein,g.protein)+m('脂肪',t.fat,g.fat)+'</div></div>'+
+    '<div class="macros">'+m('碳水化合物',t.carb,g.carb)+m('蛋白質',t.protein,g.protein)+m('脂肪',t.fat,g.fat)+'</div></div>'+pieCard(t)+
     '<div class="card"><div class="row"><span class="lbl">飲水量</span><span><b>'+n0(w)+'</b> <span class="lbl">/ '+n0(g.water)+' ml</span></span></div>'+
     '<div class="bar" style="margin-top:10px"><i style="width:'+pct(w,g.water)+'%"></i></div>'+
     '<div class="water-btns"><button class="pill" data-w="-250">−250</button><button class="pill" data-w="250">+250 ml</button><button class="pill" data-w="500">+500 ml</button></div></div>';
@@ -299,6 +308,22 @@ $('summary').addEventListener('click',function(e){
   var b=e.target.closest('[data-w]');if(!b)return;
   var d=day(cur,true);d.water=Math.max(0,(d.water||0)+(+b.dataset.w));save();renderSummary();
 });
+var PIE=[['碳水化合物','carb',4,'#b98a2f'],['蛋白質','protein',4,'#3f86b4'],['脂肪','fat',9,'#b04a6e']];
+function pieCard(t){
+  var ks=PIE.map(function(p){return t[p[1]]*p[2]}),sum=ks[0]+ks[1]+ks[2];
+  var R=42,C=2*Math.PI*R,off=0,n=ks.filter(function(k){return k>0}).length,gap=n>1?2:0;
+  var svg='<svg viewBox="0 0 112 112" role="img" aria-label="三大營養素熱量占比"><circle cx="56" cy="56" r="'+R+'" fill="none" stroke="var(--track)" stroke-width="16"/>';
+  var rows='';
+  PIE.forEach(function(p,i){
+    var f=sum>0?ks[i]/sum:0,len=f*C;
+    if(len>0)svg+='<circle cx="56" cy="56" r="'+R+'" fill="none" stroke="'+p[3]+'" stroke-width="16" stroke-dasharray="'+
+      Math.max(0.5,len-gap)+' '+C+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 56 56)"><title>'+p[0]+' '+Math.round(f*100)+'%</title></circle>';
+    off+=len;
+    rows+='<li><i style="background:'+p[3]+'"></i><span>'+p[0]+'</span><b>'+(sum>0?Math.round(f*100)+'%':'—')+'</b></li>';
+  });
+  return '<div class="card"><div class="row"><span class="lbl">三大營養素比例</span><span class="lbl">依熱量計算</span></div>'+
+    '<div class="pie">'+svg+'</svg><ul>'+rows+'</ul></div></div>';
+}
 function macroLine(x){return '<span>碳水化合物 '+n1(x.carb)+' g</span><span>蛋白質 '+n1(x.protein)+' g</span><span>脂肪 '+n1(x.fat)+' g</span>'}
 function renderEntries(){
   var es=day(cur).entries.slice().sort(function(a,b){return a.time<b.time?-1:a.time>b.time?1:0});

@@ -6,19 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="飲控紀錄">
-<meta name="theme-color" content="#c5cfc1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2b352e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e6ede3">
 <title>飲控紀錄</title>
 <style>
 :root{
-  --bg:#c5cfc1;--card:#f8f9f5;--ink:#252b26;--mute:#5d6a5f;--line:#e1e6dd;
-  --acc:#557160;--acc-soft:#dde6dc;--warn:#b5503a;--track:#e2e8de;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#2b352e;--card:#37423a;--ink:#eef1ea;--mute:#a9b5a8;--line:#465248;
-    --acc:#a9c9b0;--acc-soft:#445246;--warn:#f0a08a;--track:#465248;
-  }
+  --bg:#e6ede3;--card:#fcfdfb;--ink:#2a302b;--mute:#6a756b;--line:#e4e9e1;
+  --acc:#6b8a76;--acc-soft:#e4ede3;--warn:#b9573f;--track:#e9eee6;
+  color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -81,7 +75,6 @@ input[type=range]{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--acc
 .empty{text-align:center;color:var(--mute);font-size:16px;padding:32px 0}
 .actions{display:flex;gap:8px;margin-top:16px}
 .btn{flex:1;height:48px;border-radius:14px;background:var(--acc);color:#fff;font-weight:500}
-@media (prefers-color-scheme: dark){.btn{color:#12140f}}
 .btn.ghost{background:var(--card);color:var(--ink)}
 .btn.danger{background:transparent;color:var(--warn);flex:0 0 auto;padding:0 16px}
 .btn:active{opacity:.7}

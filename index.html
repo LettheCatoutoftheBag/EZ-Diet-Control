@@ -132,7 +132,9 @@ h2{font-size:15px;font-weight:500;color:var(--mute);margin:20px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
   display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs div{display:flex;width:100%;max-width:520px}
-.tabs button{flex:1;height:56px;font-size:16px;color:var(--mute)}
+.tabs button,.tabs a{flex:1;height:56px;font-size:15px;color:var(--mute);white-space:nowrap;padding:0}
+.tabs a{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.tabs a:active{opacity:.6}
 .tabs button.on{color:var(--acc);font-weight:600}
 
 /* 底部面板 */
@@ -197,6 +199,7 @@ h2{font-size:15px;font-weight:500;color:var(--mute);margin:20px 4px 8px}
   <button data-tab="week">本週</button>
   <button data-tab="foods">食物清單</button>
   <button data-tab="set">設定</button>
+  <a href="https://www.threads.com/@golden2tw" target="_blank" rel="noopener" aria-label="教練好文：Golden 教練的 Threads（另開分頁）">教練好文</a>
 </div></nav>
 
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>

@@ -302,11 +302,10 @@ function renderSummary(){
     '<div class="macros">'+m('碳水化合物',t.carb,g.carb)+m('蛋白質',t.protein,g.protein)+m('脂肪',t.fat,g.fat)+'</div></div>'+pieCard(t)+
     '<div class="card"><div class="row"><span class="lbl">飲水量</span><span><b>'+n0(w)+'</b> <span class="lbl">/ '+n0(g.water)+' ml</span></span></div>'+
     '<div class="bar" style="margin-top:10px"><i style="width:'+pct(w,g.water)+'%"></i></div>'+
-    '<div class="water-btns"><button class="pill" data-w="-250">−250</button><button class="pill" data-w="250">+250 ml</button><button class="pill" data-w="500">+500 ml</button></div></div>';
+    '<div class="water-btns"><button class="pill" data-w="-1">− 減少</button><button class="pill" data-w="1">＋ 增加</button></div></div>';
 }
 $('summary').addEventListener('click',function(e){
-  var b=e.target.closest('[data-w]');if(!b)return;
-  var d=day(cur,true);d.water=Math.max(0,(d.water||0)+(+b.dataset.w));save();renderSummary();
+  var b=e.target.closest('[data-w]');if(b)waterForm(+b.dataset.w);
 });
 var PIE=[['碳水化合物','carb',4,'#b98a2f'],['蛋白質','protein',4,'#3f86b4'],['脂肪','fat',9,'#b04a6e']];
 function pieCard(t){
@@ -323,6 +322,17 @@ function pieCard(t){
   });
   return '<div class="card"><div class="row"><span class="lbl">三大營養素比例</span><span class="lbl">依熱量計算</span></div>'+
     '<div class="pie">'+svg+'</svg><ul>'+rows+'</ul></div></div>';
+}
+function addWater(n){var d=day(cur,true);d.water=Math.max(0,(d.water||0)+n);save();renderSummary()}
+function waterForm(sign){
+  var word=sign>0?'增加':'減少';
+  openSheet('<h3>'+word+'飲水量</h3><div class="card">'+fld('飲水量','wN','number','','ml','placeholder="例如 600"')+'</div>'+
+    '<div class="actions"><button class="btn ghost" id="wX">取消</button><button class="btn" id="wOK">'+word+'</button></div>');
+  $('wN').focus();
+  $('wX').onclick=closeSheet;
+  function go(){var v=num('wN');if(!v){toast('請輸入飲水量');return}closeSheet();addWater(sign*v)}
+  $('wOK').onclick=go;
+  $('wN').onkeydown=function(e){if(e.key==='Enter')go()};
 }
 function macroLine(x){return '<span>碳水化合物 '+n1(x.carb)+' g</span><span>蛋白質 '+n1(x.protein)+' g</span><span>脂肪 '+n1(x.fat)+' g</span>'}
 function renderEntries(){
